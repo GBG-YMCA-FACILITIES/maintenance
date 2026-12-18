@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_top">
+<meta name="robots" content="noindex, nofollow">
+<title>Maintenance</title>
+<style>
+  :root {
+    --bg: #edf1f4; --card: #ffffff; --ink: #17212b; --muted: #566473; --line: #d3dae1; --field: #a3afbb;
+    --accent: #0b6e99; --accent-d: #095a7d; --accent-soft: #e3f1f7;
+    --urgent: #bf3026; --urgent-soft: #fdecea; --normal: #0b6e99; --low: #647382;
+    --ok: #1b7f4b; --ok-soft: #e6f5ec; --warn: #8a5d00; --warn-soft: #fff4d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: linear-gradient(180deg, #f5f8fa 0%, #e8edf1 100%) fixed; color: var(--ink);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    min-height: 100vh;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; }
+  main.wide { max-width: 760px; }
+  [hidden] { display: none !important; }
+
+  .hero { margin-bottom: 20px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 32px; line-height: 1.15; margin: 4px 0 8px; letter-spacing: -.01em; }
+  .hero p { margin: 0; color: var(--muted); max-width: 52ch; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px;
+    box-shadow: 0 1px 2px rgba(23,33,43,.05), 0 12px 32px -18px rgba(23,33,43,.28);
+  }
+  .banner { border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 15px; }
+  .banner.preview { background: var(--warn-soft); border: 1px solid #ecd58a; }
+  .banner.error { background: var(--urgent-soft); border: 1px solid #f1b5af; color: var(--urgent); }
+  .banner.urgent { background: var(--urgent-soft); border: 1px solid #f1b5af; margin: 10px 0 0; }
+
+  /* ---------- form ---------- */
+  fieldset { border: 0; padding: 0; margin: 0 0 26px; min-width: 0; }
+  fieldset:last-of-type { margin-bottom: 0; }
+  legend { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; padding: 0; margin-bottom: 12px; }
+  legend .n {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-size: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row > * { min-width: 0; }
+  label, .label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+  .opt { font-weight: 400; color: var(--muted); }
+  .hint { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+  input[type=text], input[type=email], input[type=tel], input[type=date], select, textarea {
+    width: 100%; font: inherit; color: inherit; background: #fff;
+    border: 1.5px solid var(--field); border-radius: 10px; padding: 11px 12px; min-height: 48px;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible,
+  .seg input:focus-visible + span, .photo-pick:focus-within {
+    outline: 3px solid rgba(11,110,153,.35); outline-offset: 1px; border-color: var(--accent);
+  }
+  .invalid { border-color: var(--urgent) !important; }
+  .err { color: var(--urgent); font-size: 14px; margin: 6px 0 0; }
+  .count { float: right; font-size: 14px; color: var(--muted); font-weight: 400; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg label { margin: 0; font-weight: 400; position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .seg span {
+    display: block; text-align: center; padding: 11px 8px; border: 1.5px solid var(--field); border-radius: 10px;
+    background: #fff; min-height: 48px; font-weight: 600;
+  }
+  .seg small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; font-weight: 400; }
+  .seg input:checked + span { border-color: var(--accent); background: var(--accent-soft); }
+  .seg input[value=Urgent]:checked + span { border-color: var(--urgent); background: var(--urgent-soft); }
+
+  .photo-pick {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center;
+    border: 1.5px dashed var(--field); border-radius: 10px; padding: 18px 14px; color: var(--accent); font-weight: 600;
+    background: #fbfcfd; cursor: pointer; min-height: 64px;
+  }
+  .photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .photo-pick svg { flex: none; }
+  .photo-show { display: flex; gap: 14px; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; }
+  .photo-show img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; flex: none; background: var(--bg); }
+  .photo-show div { min-width: 0; }
+  .photo-show strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .actions { margin-top: 26px; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px; min-height: 52px; padding: 10px 20px;
+    border: 1.5px solid var(--accent); background: var(--accent); color: #fff; width: 100%;
+  }
+  button:hover { background: var(--accent-d); }
+  button[disabled] { opacity: .6; cursor: progress; }
+  button.secondary { background: #fff; color: var(--accent); width: auto; min-height: 44px; }
+  button.secondary:hover { background: var(--accent-soft); }
+  button.link { background: none; border: 0; color: var(--accent); width: auto; min-height: 0; padding: 4px 0; font-weight: 600; text-decoration: underline; }
+  button.link:hover { background: none; color: var(--accent-d); }
+
+  .done { text-align: center; padding: 16px 0 8px; }
+  .done .tick {
+    width: 60px; height: 60px; border-radius: 50%; background: var(--ok-soft); color: var(--ok);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 8px;
+  }
+  .done h2 { margin: 0 0 4px; font-size: 24px; }
+  .done p { margin: 0 0 8px; color: var(--muted); }
+  .ticket-big { font: 700 24px/1 ui-monospace, Consolas, monospace; background: var(--bg); border-radius: 10px; padding: 12px 18px; display: inline-block; margin: 8px 0 20px; }
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  footer { margin-top: 18px; font-size: 14px; color: var(--muted); text-align: center; }
+
+  /* ---------- crew board ---------- */
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; border-top: 5px solid var(--low); }
+  .stat.urgent { border-top-color: var(--urgent); }
+  .stat.normal { border-top-color: var(--normal); }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; }
+  .stat span { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .stat.urgent.hot b { color: var(--urgent); }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 6px; flex: 1 1 auto; }
+  .tabs button {
+    width: auto; min-height: 44px; padding: 8px 14px; background: var(--card); color: var(--ink); border-color: var(--line); font-weight: 600;
+  }
+  .tabs button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabs button i { font-style: normal; opacity: .7; margin-left: 4px; }
+  .fresh { font-size: 14px; color: var(--muted); }
+  .jobs { display: grid; gap: 14px; }
+  .empty { text-align: center; color: var(--muted); padding: 34px 16px; }
+  .job {
+    background: var(--card); border: 1px solid var(--line); border-left: 8px solid var(--low); border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(23,33,43,.05), 0 10px 26px -20px rgba(23,33,43,.3);
+  }
+  .job.p-urgent { border-left-color: var(--urgent); }
+  .job.p-normal { border-left-color: var(--normal); }
+  .job.is-done { opacity: .8; }
+  .job-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .prio { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; border-radius: 999px; padding: 4px 12px 4px 10px; background: #eef1f4; color: var(--low); }
+  .prio.p-urgent { background: var(--urgent); color: #fff; }
+  .prio.p-normal { background: var(--accent-soft); color: var(--normal); }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .bars i { width: 4px; border-radius: 1px; background: currentColor; opacity: .3; }
+  .bars i:nth-child(1) { height: 6px; } .bars i:nth-child(2) { height: 10px; } .bars i:nth-child(3) { height: 14px; }
+  .bars.l1 i:nth-child(1), .bars.l2 i:nth-child(-n+2), .bars.l3 i { opacity: 1; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(191,48,38,.45); } 60% { box-shadow: 0 0 0 8px rgba(191,48,38,0); } }
+  .job:not(.is-done) .prio.p-urgent { animation: pulse 1.8s ease-out infinite; }
+  .tk { font: 600 14px/1 ui-monospace, Consolas, monospace; color: var(--muted); }
+  .status { margin-left: auto; font-size: 14px; font-weight: 700; border-radius: 6px; padding: 3px 9px; background: #eef1f4; color: var(--muted); }
+  .status.s-progress { background: var(--warn-soft); color: var(--warn); }
+  .status.s-waiting { background: #efe9fb; color: #5b3fa6; }
+  .status.s-done { background: var(--ok-soft); color: var(--ok); }
+  .job h3 { font-size: 21px; line-height: 1.25; margin: 0 0 10px; }
+  .job dl { display: grid; grid-template-columns: 104px 1fr; gap: 6px 12px; margin: 0; }
+  .job dt { color: var(--muted); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding-top: 3px; }
+  .job dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .job dd a { color: var(--accent); font-weight: 600; }
+  .parts-yes { font-weight: 700; color: var(--warn); }
+  .job-photo { margin-top: 12px; }
+  .job-photo img { max-width: 100%; border-radius: 10px; display: block; border: 1px solid var(--line); }
+  .job-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .job-actions button { width: auto; min-height: 46px; padding: 8px 16px; }
+  .job-actions button.ghost { background: #fff; color: var(--ink); border-color: var(--field); font-weight: 600; }
+  .job-actions button.ghost:hover { background: var(--bg); }
+  .job-actions button.good { background: var(--ok); border-color: var(--ok); }
+  .note-box { margin-top: 12px; }
+  .note-box textarea { min-height: 84px; }
+  .note-box div { display: flex; gap: 8px; margin-top: 8px; }
+  .note-box button { width: auto; min-height: 44px; }
+  #toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 5; background: var(--ink); color: #fff;
+    padding: 10px 16px; border-radius: 10px; font-size: 15px; max-width: calc(100% - 32px);
+  }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    main { padding: 18px 12px 44px; }
+    .card { padding: 20px 16px; }
+    .row { grid-template-columns: 1fr; gap: 0; }
+    .row > .field { margin-bottom: 16px; }
+    h1 { font-size: 27px; }
+    .job dl { grid-template-columns: 1fr; gap: 0; }
+    .job dt { padding-top: 10px; }
+    .stat b { font-size: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .job .prio.p-urgent { animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<!-- ======================= STAFF FORM ======================= -->
+<main id="view-form" hidden>
+  <header class="hero">
+    <div class="eyebrow" data-org>YMCA Facilities</div>
+    <h1>Maintenance Request</h1>
+    <p>Something broken, leaking, or not working right? Tell us here and the facilities team is notified right away.</p>
+  </header>
+
+  <div class="banner preview" data-preview hidden>Preview mode: this copy is not connected to the request log, so nothing is saved or emailed.</div>
+
+  <div class="card">
+    <form id="form" novalidate>
+      <div class="banner error" id="formError" role="alert" hidden></div>
+
+      <fieldset>
+        <legend><span class="n">1</span>Location</legend>
+        <div class="row">
+          <div class="field">
+            <label for="area">Area</label>
+            <select id="area" required><option value="">Choose an area…</option></select>
+            <p class="err" id="area-err" hidden>Please choose an area.</p>
+          </div>
+          <div class="field">
+            <label for="location">Exact spot <span class="opt">(optional)</span></label>
+            <input type="text" id="location" maxlength="120" placeholder="e.g. Men's locker room, 2nd shower">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">2</span>Concern</legend>
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type" required><option value="">Choose a type…</option></select>
+          <p class="err" id="type-err" hidden>Please choose a type of concern.</p>
+        </div>
+        <div class="field">
+          <label for="concern">What's wrong? <span class="count" id="count">0 / 2000</span></label>
+          <textarea id="concern" maxlength="2000" required placeholder="What is happening, and how bad is it?"></textarea>
+          <p class="err" id="concern-err" hidden>Please describe the concern.</p>
+        </div>
+        <div class="field">
+          <span class="label">Photo <span class="opt">(optional)</span></span>
+          <label class="photo-pick" id="photoPick">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span>Take or choose a photo</span>
+            <input type="file" id="photo" accept="image/*" aria-label="Add a photo of the issue">
+          </label>
+          <div class="photo-show" id="photoShow" hidden>
+            <img id="photoImg" alt="Preview of your photo">
+            <div><strong id="photoName"></strong><button type="button" class="link" id="photoRemove">Remove photo</button></div>
+          </div>
+          <p class="err" id="photo-err" role="alert" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">3</span>Parts needed?</legend>
+        <div class="field">
+          <div class="seg" role="radiogroup" aria-label="Parts needed?">
+            <label><input type="radio" name="parts" id="parts-yes" value="Yes"><span>Yes</span></label>
+            <label><input type="radio" name="parts" id="parts-no" value="No"><span>No</span></label>
+            <label><input type="radio" name="parts" id="parts-unsure" value="Not sure" checked><span>Not sure</span></label>
+          </div>
+        </div>
+        <div class="field" id="partsDetailField" hidden>
+          <label for="partsDetail">Which parts? <span class="opt">(optional)</span></label>
+          <input type="text" id="partsDetail" maxlength="120" placeholder="e.g. 4 ft LED tube, faucet cartridge">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">4</span>Priority and date</legend>
+        <div class="field">
+          <span class="label" id="priority-label">How urgent is it?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="priority-label">
+            <label><input type="radio" name="priority" id="priority-low" value="Low"><span>Low<small>When you can</small></span></label>
+            <label><input type="radio" name="priority" id="priority-normal" value="Normal" checked><span>Normal<small>This week</small></span></label>
+            <label><input type="radio" name="priority" id="priority-urgent" value="Urgent"><span>Urgent<small>Safety or closure</small></span></label>
+          </div>
+          <div class="banner urgent" id="urgentNote" hidden>
+            <strong>If anyone is in immediate danger, call 911 first.</strong> Then tell the front desk in person so the area can be blocked off.
+          </div>
+        </div>
+        <div class="field">
+          <label for="noticed">Date noticed</label>
+          <input type="date" id="noticed">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">5</span>Reporter</legend>
+        <div class="field">
+          <label for="name">Your name</label>
+          <input type="text" id="name" maxlength="120" autocomplete="name" required>
+          <p class="err" id="name-err" hidden>Please enter your name.</p>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="email">Email <span class="opt">(optional)</span></label>
+            <input type="email" id="email" maxlength="120" autocomplete="email">
+            <p class="err" id="email-err" hidden>That email address does not look right.</p>
+          </div>
+          <div class="field">
+            <label for="phone">Phone or extension <span class="opt">(optional)</span></label>
+            <input type="tel" id="phone" maxlength="40" autocomplete="tel">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="trap" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input type="text" id="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn">Send request</button>
+      </div>
+    </form>
+
+    <div class="done" id="done" hidden tabindex="-1">
+      <div class="tick" aria-hidden="true">&#10003;</div>
+      <h2>Request received</h2>
+      <p>The facilities team has been notified. Your ticket number is:</p>
+      <div class="ticket-big" id="ticket"></div>
+      <div><button type="button" class="secondary" id="another">Submit another request</button></div>
+    </div>
+  </div>
+
+  <footer>Requests go straight to the facilities coordinator.</footer>
+</main>
+
+<!-- ======================= CREW BOARD ======================= -->
+<main id="view-crew" class="wide" hidden>
+  <header class="hero">
+    <div class="eyebrow" data-org>YMCA Facilities</div>
+    <h1>Maintenance Board</h1>
+    <p>Jobs waiting on the crew, most urgent first.</p>
+  </header>
+
+  <div class="banner preview" data-preview hidden>Preview mode: these are sample jobs. Nothing is saved.</div>
+
+  <div class="card" id="crewGate" hidden>
+    <form id="gateForm" novalidate>
+      <div class="banner error" id="gateError" role="alert" hidden></div>
+      <div class="field">
+        <label for="crewCode">Crew code</label>
+        <input type="text" id="crewCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p class="hint">Ask the facilities coordinator. You only enter it once on this phone.</p>
+      </div>
+      <div class="field">
+        <label for="crewName">Your name</label>
+        <input type="text" id="crewName" maxlength="60" autocomplete="name">
+        <p class="hint">Shown on jobs you start and notes you add.</p>
+      </div>
+      <div class="actions"><button type="submit" id="gateBtn">Open the board</button></div>
+    </form>
+  </div>
+
+  <div id="crewBoard" hidden>
+    <div class="summary" aria-label="Open jobs by priority">
+      <div class="stat urgent" id="statUrgent"><b>0</b><span>Urgent</span></div>
+      <div class="stat normal"><b id="statNormal">0</b><span>Normal</span></div>
+      <div class="stat"><b id="statLow">0</b><span>Low</span></div>
+    </div>
+    <div class="toolbar">
+      <div class="tabs" id="tabs">
+        <button type="button" data-tab="todo" aria-pressed="true">To do<i></i></button>
+        <button type="button" data-tab="doing" aria-pressed="false">In progress<i></i></button>
+        <button type="button" data-tab="done" aria-pressed="false">Done<i></i></button>
+      </div>
+      <span class="fresh" id="fresh"></span>
+      <button type="button" class="secondary" id="refresh">Refresh</button>
+    </div>
+    <div class="jobs" id="jobs" aria-live="polite"></div>
+    <footer><button type="button" class="link" id="signOut">Use a different crew code</button></footer>
+  </div>
+</main>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var VIEW = '<?= view ?>';
+  if (VIEW.charAt(0) === '<') VIEW = /[?&]view=crew/.test(location.search) ? 'crew' : 'form';   // local preview
+  // The Apps Script web app this page saves to. It must stay the same deployment (see Code.gs).
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwqC-T38G4rAAWxAuPJ8n21WS5vW-9tRSSorfLZJGL_w44mksYy-8YfDrNEHimOlUgWnw/exec';
+  var hosted = typeof google !== 'undefined' && google.script && google.script.run;   // served by Apps Script itself
+  var live = hosted || !(location.protocol === 'file:' || /[?&]demo=1/.test(location.search));
+
+  // Runs one server function. On Apps Script that is google.script.run. Anywhere else it is a plain
+  // background request with no cookies, so it works whatever Google accounts the phone is signed in to.
+  function call(name, args, ok, fail) {
+    if (hosted) {
+      var runner = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
+      runner[name].apply(runner, args);
+      return;
+    }
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 60000) : 0;
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // plain text keeps this a simple cross-site request
+      body: JSON.stringify({ fn: name, args: args }),
+      credentials: 'omit',
+      redirect: 'follow',
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) { clearTimeout(timer); ok(data); }, function (err) { clearTimeout(timer); fail(err); });
+  }
+  if (!hosted) document.title = 'YMCA Maintenance ' + (VIEW === 'crew' ? 'Board' : 'Request');
+  var $ = function (id) { return document.getElementById(id); };
+  var EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
+  var FALLBACK = {
+    orgName: 'YMCA',
+    areas: ['Lobby / Front Desk', 'Pool / Aquatics', 'Gymnasium', 'Wellness / Fitness Center', 'Group Exercise Studio',
+      'Locker Rooms', 'Child Care / Youth Areas', 'Offices / Meeting Rooms', 'Restrooms', 'Exterior / Parking / Grounds', 'Other'],
+    categories: ['Plumbing', 'Electrical / Lighting', 'Heating / Cooling', 'Fitness Equipment', 'Pool Equipment',
+      'Doors / Locks / Keys', 'Cleaning / Janitorial', 'Safety Hazard', 'Building / Furniture', 'Other']
+  };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function setOrg(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-org]'), function (n) { n.textContent = (name || 'YMCA') + ' Facilities'; });
+  }
+  function isoToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  var toastTimer;
+  function toast(message) {
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').hidden = true; }, 4000);
+  }
+  if (!live) Array.prototype.forEach.call(document.querySelectorAll('[data-preview]'), function (n) { n.hidden = false; });
+
+  /* ============================================================ background scene (three.js) */
+  (function scene() {
+    var canvas = $('scene');
+    if (!window.THREE) { canvas.hidden = true; return; }
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    } catch (e) { canvas.hidden = true; return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var small = Math.min(window.innerWidth, window.innerHeight) < 600;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    var scene3 = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.z = 22;
+    scene3.add(new THREE.HemisphereLight(0xffffff, 0xb9c6d1, 1.05));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.55);
+    sun.position.set(4, 8, 10);
+    scene3.add(sun);
+
+    // Hardware drifting in the background: hex nuts, washers and bolts.
+    var colors = [0xc5d3dd, 0xb3c6d3, 0xd5dfe6, 0x9fc5d8, 0xc9d2da];
+    var nut = new THREE.TorusGeometry(1, 0.42, 8, 6);
+    var washer = new THREE.TorusGeometry(1, 0.2, 8, 40);
+    var shaft = new THREE.CylinderGeometry(0.32, 0.32, 2.4, 12);
+    var head = new THREE.CylinderGeometry(0.7, 0.7, 0.5, 6);
+    function material(i) {
+      return new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.55, metalness: 0.15, flatShading: true, transparent: true, opacity: 0.5 });
+    }
+    function make(i) {
+      var kind = i % 5, obj;
+      if (kind === 4) {
+        obj = new THREE.Group();
+        var m = material(i), s = new THREE.Mesh(shaft, m), h = new THREE.Mesh(head, m);
+        h.position.y = 1.4;
+        obj.add(s); obj.add(h);
+      } else if (kind === 1 || kind === 3) {
+        obj = new THREE.Mesh(washer, material(i));
+        obj.scale.z = 0.5;
+      } else {
+        obj = new THREE.Mesh(nut, material(i));
+      }
+      return obj;
+    }
+    var items = [], total = small ? 14 : 24, spreadX = 34, spreadY = 34;
+    for (var i = 0; i < total; i++) {
+      var o = make(i), size = 0.5 + Math.random() * 0.9;
+      o.scale.multiplyScalar(size);
+      o.position.set((Math.random() - 0.5) * spreadX, (Math.random() - 0.5) * spreadY, -5 - Math.random() * 16);
+      o.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+      scene3.add(o);
+      items.push({ o: o, rx: (Math.random() - 0.5) * 0.25, ry: (Math.random() - 0.5) * 0.25, vy: 0.12 + Math.random() * 0.22 });
+    }
+
+    var px = 0, py = 0, running = true, last = 0;
+    function resize() {
+      var w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    function frame(now) {
+      if (!running) return;
+      var dt = Math.min((now - last) / 1000 || 0, 0.05);
+      last = now;
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        it.o.rotation.x += it.rx * dt;
+        it.o.rotation.y += it.ry * dt;
+        it.o.position.y += it.vy * dt;
+        if (it.o.position.y > spreadY / 2) it.o.position.y = -spreadY / 2;
+      }
+      camera.position.x += (px * 1.2 - camera.position.x) * 0.04;
+      camera.position.y += (-py * 0.8 - (window.scrollY || 0) * 0.004 - camera.position.y) * 0.04;
+      renderer.render(scene3, camera);
+      if (!still) requestAnimationFrame(frame);
+    }
+    resize();
+    window.addEventListener('resize', function () { resize(); if (still) renderer.render(scene3, camera); });
+    window.addEventListener('pointermove', function (e) {
+      px = e.clientX / window.innerWidth - 0.5;
+      py = e.clientY / window.innerHeight - 0.5;
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      running = !document.hidden;
+      if (running && !still) { last = 0; requestAnimationFrame(frame); }
+    });
+    requestAnimationFrame(frame);
+  })();
+
+  /* ============================================================ staff form */
+  function startForm() {
+    $('view-form').hidden = false;
+    var form = $('form'), btn = $('submitBtn'), photoData = '';
+
+    function fill(select, items) {
+      var keep = select.value;
+      while (select.options.length > 1) select.remove(1);
+      items.forEach(function (item) {
+        var o = document.createElement('option');
+        o.value = item; o.textContent = item;
+        select.appendChild(o);
+      });
+      select.value = keep;
+    }
+    function applyOptions(opts) {
+      setOrg(opts.orgName);
+      fill($('area'), opts.areas || FALLBACK.areas);
+      fill($('type'), opts.categories || FALLBACK.categories);
+    }
+    applyOptions(FALLBACK);
+    if (live) call('getFormOptions', [], function (opts) { if (opts && opts.areas) applyOptions(opts); }, function () {});
+
+    $('noticed').value = isoToday();
+    $('noticed').max = isoToday();
+
+    // Remember who is filling this in, on this device only, so repeat reports are quicker.
+    var WHO = ['name', 'email', 'phone'];
+    try {
+      var saved = JSON.parse(localStorage.getItem('mr-contact') || '{}');
+      WHO.forEach(function (k) { if (saved[k]) $(k).value = saved[k]; });
+    } catch (e) {}
+
+    $('concern').addEventListener('input', function () { $('count').textContent = this.value.length + ' / 2000'; });
+    form.addEventListener('change', function () {
+      $('urgentNote').hidden = !$('priority-urgent').checked;
+      $('partsDetailField').hidden = !$('parts-yes').checked;
+    });
+
+    /* ---- photo: shrink in the browser so uploads are quick and small ---- */
+    var MAX_PHOTO = 240000;
+    var STEPS = [[1280, 0.75], [1120, 0.7], [960, 0.65], [800, 0.6], [640, 0.55], [480, 0.5]];
+    function photoError(message) {
+      $('photo-err').textContent = message || '';
+      $('photo-err').hidden = !message;
+    }
+    function clearPhoto() {
+      photoData = '';
+      $('photo').value = '';
+      $('photoShow').hidden = true;
+      $('photoPick').hidden = false;
+      $('photoImg').removeAttribute('src');
+    }
+    function shrink(img) {
+      for (var i = 0; i < STEPS.length; i++) {
+        var scale = Math.min(1, STEPS[i][0] / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        var data = c.toDataURL('image/jpeg', STEPS[i][1]);
+        if (data.length <= MAX_PHOTO && data.indexOf('data:image/jpeg;base64,') === 0) return data;
+      }
+      return '';
+    }
+    $('photo').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      photoError('');
+      if (!file) return;
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var data = img.naturalWidth ? shrink(img) : '';
+        if (!data) { clearPhoto(); photoError('That photo could not be used. Try a different one.'); return; }
+        photoData = data;
+        $('photoImg').src = data;
+        $('photoName').textContent = file.name || 'Photo added';
+        $('photoShow').hidden = false;
+        $('photoPick').hidden = true;
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        clearPhoto();
+        photoError('That file could not be read as a photo. Try a JPG or PNG.');
+      };
+      img.src = url;
+    });
+    $('photoRemove').addEventListener('click', function () { clearPhoto(); photoError(''); });
+
+    /* ---- validation and submit ---- */
+    function setError(id, bad) {
+      $(id).classList.toggle('invalid', bad);
+      $(id + '-err').hidden = !bad;
+      if (bad) $(id).setAttribute('aria-describedby', id + '-err'); else $(id).removeAttribute('aria-describedby');
+      return bad;
+    }
+    function validate() {
+      var emailValue = $('email').value.trim();
+      var bad = [
+        ['area', !$('area').value],
+        ['type', !$('type').value],
+        ['concern', !$('concern').value.trim()],
+        ['name', !$('name').value.trim()],
+        ['email', !!emailValue && !EMAIL.test(emailValue)]
+      ].filter(function (c) { return setError(c[0], c[1]); });
+      if (bad.length) $(bad[0][0]).focus();
+      return !bad.length;
+    }
+    ['area', 'type', 'concern', 'name', 'email'].forEach(function (id) {
+      $(id).addEventListener('input', function () { if (this.classList.contains('invalid')) setError(id, false); });
+    });
+
+    function finish(result) {
+      btn.disabled = false; btn.textContent = 'Send request';
+      if (!result || !result.ok) {
+        $('formError').textContent = (result && result.error) || 'Something went wrong. Please try again.';
+        $('formError').hidden = false;
+        $('formError').scrollIntoView({ block: 'center' });
+        return;
+      }
+      $('ticket').textContent = result.ticket;
+      form.hidden = true;
+      $('done').hidden = false;
+      $('done').focus();
+      window.scrollTo(0, 0);
+    }
+    function picked(name, fallback) {
+      var input = form.querySelector('input[name=' + name + ']:checked');
+      return input ? input.value : fallback;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      $('formError').hidden = true;
+      if (btn.disabled || !validate()) return;
+      var data = {
+        area: $('area').value, location: $('location').value, type: $('type').value, concern: $('concern').value,
+        parts: picked('parts', 'Not sure'), partsDetail: $('parts-yes').checked ? $('partsDetail').value : '',
+        priority: picked('priority', 'Normal'), noticed: $('noticed').value,
+        name: $('name').value, email: $('email').value, phone: $('phone').value,
+        photo: photoData, website: $('website').value
+      };
+      try {
+        localStorage.setItem('mr-contact', JSON.stringify({ name: data.name, email: data.email, phone: data.phone }));
+      } catch (err) {}
+
+      btn.disabled = true; btn.textContent = photoData ? 'Sending photo…' : 'Sending…';
+      if (live) {
+        call('submitRequest', [data], finish, function () {
+          finish({ ok: false, error: 'We could not send your request. Check your connection and try again, or tell the front desk.' });
+        });
+      } else {
+        setTimeout(function () { finish({ ok: true, ticket: 'MR-0001 (preview)' }); }, 500);
+      }
+    });
+
+    $('another').addEventListener('click', function () {
+      var who = WHO.map(function (k) { return $(k).value; });
+      form.reset();
+      clearPhoto(); photoError('');
+      WHO.forEach(function (k, i) { $(k).value = who[i]; });
+      $('noticed').value = isoToday();
+      $('count').textContent = '0 / 2000';
+      $('urgentNote').hidden = true;
+      $('partsDetailField').hidden = true;
+      $('done').hidden = true;
+      form.hidden = false;
+      $('area').focus();
+      window.scrollTo(0, 0);
+    });
+  }
+
+  /* ============================================================ crew board */
+  function startCrew() {
+    $('view-crew').hidden = false;
+    var crew = { code: '', name: '', jobs: [], tab: 'todo', busy: false, loaded: 0 };
+    var RANK = { Urgent: 0, Normal: 1, Low: 2 };
+    var TAB_OF = { 'Open': 'todo', 'Waiting on parts': 'todo', 'In progress': 'doing', 'Done': 'done' };
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var DEMO = [
+      { ticket: 'MR-0012', status: 'Open', priority: 'Urgent', area: 'Pool / Aquatics', location: 'Deep end, by the ladder', type: 'Plumbing', concern: 'Water is pooling on the deck from under the wall panel. Slippery.', parts: 'Not sure', reporter: 'Dana R.', email: '', phone: 'ext. 114', noticed: isoToday(), submitted: Date.now() - 3600000, completed: 0, hasPhoto: true, assigned: '', notes: '' },
+      { ticket: 'MR-0010', status: 'Open', priority: 'Normal', area: 'Wellness / Fitness Center', location: 'Treadmill #6', type: 'Fitness Equipment', concern: 'Belt slips when anyone runs faster than a walk.', parts: 'Yes: drive belt', reporter: 'Marcus T.', email: 'marcus@example.org', phone: '', noticed: isoToday(), submitted: Date.now() - 86400000, completed: 0, hasPhoto: false, assigned: '', notes: '' },
+      { ticket: 'MR-0009', status: 'Waiting on parts', priority: 'Normal', area: 'Locker Rooms', location: "Women's, 3rd shower", type: 'Plumbing', concern: 'Shower will not shut off all the way.', parts: 'Yes: faucet cartridge', reporter: 'Priya S.', email: '', phone: '', noticed: isoToday(), submitted: Date.now() - 3 * 86400000, completed: 0, hasPhoto: false, assigned: 'Sam', notes: '[Dec 16, Sam] Cartridge ordered, due Friday.' },
+      { ticket: 'MR-0008', status: 'In progress', priority: 'Low', area: 'Gymnasium', location: 'North wall', type: 'Electrical / Lighting', concern: 'Two overhead lights are flickering.', parts: 'No', reporter: 'Coach Lee', email: '', phone: '', noticed: isoToday(), submitted: Date.now() - 4 * 86400000, completed: 0, hasPhoto: false, assigned: 'Sam', notes: '' },
+      { ticket: 'MR-0006', status: 'Done', priority: 'Normal', area: 'Lobby / Front Desk', location: 'Front doors', type: 'Doors / Locks / Keys', concern: 'Left door does not latch.', parts: 'No', reporter: 'Front desk', email: '', phone: '', noticed: isoToday(), submitted: Date.now() - 6 * 86400000, completed: Date.now() - 86400000, hasPhoto: false, assigned: 'Sam', notes: '' }
+    ];
+
+    try {
+      var s = JSON.parse(localStorage.getItem('mr-crew') || '{}');
+      crew.code = s.code || ''; crew.name = s.name || '';
+    } catch (e) {}
+
+    function remember() {
+      try { localStorage.setItem('mr-crew', JSON.stringify({ code: crew.code, name: crew.name })); } catch (e) {}
+    }
+    function showGate(message) {
+      $('crewBoard').hidden = true;
+      $('crewGate').hidden = false;
+      $('crewCode').value = crew.code;
+      $('crewName').value = crew.name;
+      $('gateError').textContent = message || '';
+      $('gateError').hidden = !message;
+      $('gateBtn').disabled = false; $('gateBtn').textContent = 'Open the board';
+    }
+    function fetchJobs(done) {
+      if (!live) { setTimeout(function () { done({ ok: true, orgName: 'YMCA', requests: DEMO }); }, 300); return; }
+      call('getCrewData', [crew.code], done, function () { done({ ok: false, error: 'Could not reach the board. Check your connection.' }); });
+    }
+    function merge(fresh) {
+      var old = {};
+      crew.jobs.forEach(function (j) { old[j.ticket] = j; });
+      crew.jobs = fresh.map(function (j) {
+        var o = old[j.ticket];
+        if (o) { j._photo = o._photo; j._noteOpen = o._noteOpen; j._draft = o._draft; }
+        return j;
+      });
+    }
+    function load(fromGate) {
+      fetchJobs(function (res) {
+        if (!res || !res.ok) {
+          if (res && res.auth === false) { showGate(res.error); return; }
+          if (fromGate || !crew.loaded) showGate((res && res.error) || 'Could not load the board.');
+          else toast((res && res.error) || 'Could not refresh.');
+          return;
+        }
+        remember();
+        setOrg(res.orgName);
+        merge(res.requests || []);
+        crew.loaded = Date.now();
+        $('crewGate').hidden = true;
+        $('crewBoard').hidden = false;
+        render();
+      });
+    }
+
+    function niceDate(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+      if (!m) return iso || '';
+      var then = new Date(+m[1], +m[2] - 1, +m[3]), now = new Date();
+      var days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 86400000);
+      var ago = days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+      return MONTHS[then.getMonth()] + ' ' + then.getDate() + ' (' + ago + ')';
+    }
+    function row(dl, term, value, cls) {
+      if (!value) return null;
+      dl.appendChild(el('dt', '', term));
+      var dd = el('dd', cls || '');
+      if (typeof value === 'string') dd.textContent = value; else dd.appendChild(value);
+      dl.appendChild(dd);
+      return dd;
+    }
+    function contact(j) {
+      var wrap = document.createDocumentFragment();
+      wrap.appendChild(document.createTextNode(j.reporter || 'Not given'));
+      var digits = (j.phone || '').replace(/[^0-9+]/g, '');
+      if (j.phone) {
+        wrap.appendChild(document.createTextNode(' · '));
+        if (digits.length >= 7) { var a = el('a', '', j.phone); a.href = 'tel:' + digits; wrap.appendChild(a); }
+        else wrap.appendChild(document.createTextNode(j.phone));
+      }
+      if (j.email && EMAIL.test(j.email)) {
+        wrap.appendChild(document.createTextNode(' · '));
+        var m = el('a', '', j.email); m.href = 'mailto:' + j.email; wrap.appendChild(m);
+      }
+      return wrap;
+    }
+    function action(label, cls, handler) {
+      var b = el('button', cls || '', label);
+      b.type = 'button';
+      b.addEventListener('click', handler);
+      return b;
+    }
+
+    function card(j) {
+      var key = j.priority === 'Urgent' ? 'urgent' : j.priority === 'Normal' ? 'normal' : 'low';
+      var level = j.priority === 'Urgent' ? 3 : j.priority === 'Normal' ? 2 : 1;
+      var art = el('article', 'job p-' + key + (j.status === 'Done' ? ' is-done' : ''));
+
+      var top = el('div', 'job-top');
+      var prio = el('span', 'prio p-' + key);
+      var bars = el('span', 'bars l' + level);
+      bars.setAttribute('aria-hidden', 'true');
+      bars.appendChild(el('i')); bars.appendChild(el('i')); bars.appendChild(el('i'));
+      prio.appendChild(bars);
+      prio.appendChild(document.createTextNode(j.priority + ' priority'));
+      top.appendChild(prio);
+      top.appendChild(el('span', 'tk', j.ticket));
+      var sClass = j.status === 'In progress' ? ' s-progress' : j.status === 'Waiting on parts' ? ' s-waiting' : j.status === 'Done' ? ' s-done' : '';
+      top.appendChild(el('span', 'status' + sClass, j.status === 'Open' ? 'To do' : j.status));
+      art.appendChild(top);
+
+      art.appendChild(el('h3', '', j.type + ' · ' + j.area));
+
+      var dl = el('dl');
+      row(dl, 'Where', j.area + (j.location ? ' — ' + j.location : ''));
+      row(dl, 'The job', j.concern);
+      var partsYes = /^yes/i.test(j.parts);
+      row(dl, 'Bring parts', partsYes ? j.parts : j.parts === 'No' ? 'No parts needed' : 'Not sure — check first', partsYes ? 'parts-yes' : '');
+      row(dl, 'Noticed', niceDate(j.noticed));
+      row(dl, 'Ask for', contact(j));
+      row(dl, 'Working it', j.assigned);
+      row(dl, 'Notes', j.notes);
+      art.appendChild(dl);
+
+      if (j.hasPhoto) {
+        var holder = el('div', 'job-photo');
+        if (j._photo) {
+          var img = el('img');
+          img.alt = 'Photo sent with ' + j.ticket;
+          img.src = j._photo;
+          holder.appendChild(img);
+        } else {
+          holder.appendChild(action('View photo', 'secondary', function () { loadPhoto(j, this); }));
+        }
+        art.appendChild(holder);
+      }
+
+      var acts = el('div', 'job-actions');
+      if (j.status === 'Open' || j.status === 'Waiting on parts') acts.appendChild(action('Start job', '', function () { save(j, { status: 'In progress' }, this); }));
+      if (j.status === 'Open' || j.status === 'In progress') acts.appendChild(action('Waiting on parts', 'ghost', function () { save(j, { status: 'Waiting on parts' }, this); }));
+      if (j.status !== 'Done') acts.appendChild(action('Mark done', 'good', function () { save(j, { status: 'Done' }, this); }));
+      if (j.status === 'In progress') acts.appendChild(action('Put back', 'ghost', function () { save(j, { status: 'Open' }, this); }));
+      if (j.status === 'Done') acts.appendChild(action('Reopen', 'ghost', function () { save(j, { status: 'Open' }, this); }));
+      if (!j._noteOpen) acts.appendChild(action('Add note', 'ghost', function () { j._noteOpen = true; render(); var t = document.getElementById('note-' + j.ticket); if (t) t.focus(); }));
+      art.appendChild(acts);
+
+      if (j._noteOpen) {
+        var box = el('div', 'note-box');
+        var label = el('label', '', 'Note for ' + j.ticket);
+        var ta = el('textarea');
+        ta.id = 'note-' + j.ticket; ta.maxLength = 500; ta.value = j._draft || '';
+        label.htmlFor = ta.id;
+        ta.addEventListener('input', function () { j._draft = this.value; });
+        var btns = el('div');
+        btns.appendChild(action('Save note', '', function () {
+          var text = (j._draft || '').trim();
+          if (!text) { ta.focus(); return; }
+          save(j, { note: text }, this);
+        }));
+        btns.appendChild(action('Cancel', 'secondary', function () { j._noteOpen = false; j._draft = ''; render(); }));
+        box.appendChild(label); box.appendChild(ta); box.appendChild(btns);
+        art.appendChild(box);
+      }
+      return art;
+    }
+
+    function render() {
+      var counts = { todo: 0, doing: 0, done: 0 }, pr = { Urgent: 0, Normal: 0, Low: 0 };
+      crew.jobs.forEach(function (j) {
+        counts[TAB_OF[j.status] || 'todo']++;
+        if (j.status !== 'Done') pr[j.priority] = (pr[j.priority] || 0) + 1;
+      });
+      $('statUrgent').firstChild.textContent = pr.Urgent;
+      $('statUrgent').classList.toggle('hot', pr.Urgent > 0);
+      $('statNormal').textContent = pr.Normal;
+      $('statLow').textContent = pr.Low;
+      Array.prototype.forEach.call($('tabs').children, function (b) {
+        var t = b.getAttribute('data-tab');
+        b.setAttribute('aria-pressed', String(t === crew.tab));
+        b.lastChild.textContent = counts[t];
+      });
+      var list = crew.jobs.filter(function (j) { return (TAB_OF[j.status] || 'todo') === crew.tab; });
+      list.sort(function (a, b) {
+        if (crew.tab === 'done') return (b.completed || 0) - (a.completed || 0);
+        return (RANK[a.priority] - RANK[b.priority]) || ((a.submitted || 0) - (b.submitted || 0));
+      });
+      var jobs = $('jobs');
+      while (jobs.firstChild) jobs.removeChild(jobs.firstChild);
+      if (!list.length) {
+        jobs.appendChild(el('div', 'card empty', crew.tab === 'todo' ? 'Nothing waiting. Nice work.' : crew.tab === 'doing' ? 'No jobs in progress.' : 'No jobs finished in the last two weeks.'));
+      }
+      list.forEach(function (j) { jobs.appendChild(card(j)); });
+      if (crew.loaded) {
+        var d = new Date(crew.loaded), h = d.getHours();
+        $('fresh').textContent = 'Updated ' + (h % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + (h < 12 ? ' AM' : ' PM');
+      }
+    }
+
+    function save(j, change, button) {
+      if (crew.busy) return;
+      crew.busy = true;
+      change.who = crew.name;
+      if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+      function done(res) {
+        crew.busy = false;
+        if (!res || !res.ok) {
+          if (res && res.auth === false) { showGate(res.error); return; }
+          toast((res && res.error) || 'Could not save. Try again.');
+          render();
+          return;
+        }
+        var fresh = res.request;
+        fresh._photo = j._photo;
+        if (change.note) { fresh._noteOpen = false; fresh._draft = ''; } else { fresh._noteOpen = j._noteOpen; fresh._draft = j._draft; }
+        crew.jobs = crew.jobs.map(function (x) { return x.ticket === fresh.ticket ? fresh : x; });
+        render();
+        toast(change.note ? 'Note saved on ' + fresh.ticket : fresh.ticket + ' moved to ' + (fresh.status === 'Open' ? 'To do' : fresh.status));
+      }
+      if (!live) {
+        setTimeout(function () {
+          var copy = JSON.parse(JSON.stringify(j, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }));
+          if (change.status) {
+            copy.status = change.status;
+            copy.completed = change.status === 'Done' ? Date.now() : 0;
+            if (change.status === 'In progress' && change.who) copy.assigned = change.who;
+          }
+          if (change.note) copy.notes = (copy.notes ? copy.notes + '\n' : '') + '[today' + (change.who ? ', ' + change.who : '') + '] ' + change.note;
+          done({ ok: true, request: copy });
+        }, 300);
+        return;
+      }
+      call('updateRequest', [crew.code, j.ticket, change], done, function () { done({ ok: false, error: 'Could not save. Check your connection.' }); });
+    }
+
+    function loadPhoto(j, button) {
+      button.disabled = true; button.textContent = 'Loading photo…';
+      function done(res) {
+        if (res && res.auth === false) { showGate(res.error); return; }
+        if (!res || !res.ok || String(res.photo).indexOf('data:image/jpeg;base64,') !== 0) {
+          toast((res && res.error) || 'Could not load the photo.');
+          button.disabled = false; button.textContent = 'View photo';
+          return;
+        }
+        j._photo = res.photo;
+        render();
+      }
+      if (!live) { setTimeout(function () { done({ ok: false, error: 'Photos are not available in preview mode.' }); }, 300); return; }
+      call('getCrewPhoto', [crew.code, j.ticket], done, function () { done({ ok: false, error: 'Could not load the photo.' }); });
+    }
+
+    $('gateForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      crew.code = $('crewCode').value.trim().toUpperCase();
+      crew.name = $('crewName').value.trim();
+      if (!crew.code) { showGate('Enter the crew code.'); $('crewCode').focus(); return; }
+      if (!crew.name) { showGate('Enter your name.'); $('crewName').focus(); return; }
+      $('gateError').hidden = true;
+      $('gateBtn').disabled = true; $('gateBtn').textContent = 'Opening…';
+      load(true);
+    });
+    $('tabs').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-tab]') : null;
+      if (!b) return;
+      crew.tab = b.getAttribute('data-tab');
+      render();
+    });
+    $('refresh').addEventListener('click', function () { $('fresh').textContent = 'Refreshing…'; load(false); });
+    $('signOut').addEventListener('click', function () {
+      crew.code = ''; crew.jobs = []; crew.loaded = 0;
+      try { localStorage.removeItem('mr-crew'); } catch (e) {}
+      showGate('');
+    });
+    setInterval(function () {
+      var typing = crew.jobs.some(function (j) { return j._noteOpen; });
+      if (!document.hidden && !crew.busy && !typing && crew.loaded && !$('crewBoard').hidden) load(false);
+    }, 90000);
+
+    if (crew.code && crew.name) {
+      $('crewBoard').hidden = false;
+      $('jobs').appendChild(el('div', 'card empty', 'Loading jobs…'));
+      load(false);
+    } else showGate('');
+  }
+
+  if (VIEW === 'crew') startCrew(); else startForm();
+})();
+</script>
+</body>
+</html>
